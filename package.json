@@ -13,5 +13,8 @@
   },
   "keywords": [],
   "author": "Yahya",
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "prettier": "3.6.2"
+  }
 }
