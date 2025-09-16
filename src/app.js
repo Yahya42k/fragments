@@ -4,6 +4,9 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const compression = require('compression');
+// modifications to src/app.js
+const passport = require('passport');
+const authenticate = require('./auth');
 
 // author and version from our package.json file
 // TODO: make sure you have updated your name in the `author` section
@@ -20,6 +23,13 @@ const app = express();
 
 // Use pino logging middleware
 app.use(pino);
+
+// Use gzip/deflate compression middleware
+app.use(compression());
+
+// Set up our passport authentication middleware
+passport.use(authenticate.strategy());
+app.use(passport.initialize());
 
 // Use helmetjs security middleware
 app.use(helmet());
