@@ -22,6 +22,7 @@ describe('Fragment class using memory backend', () => {
       await Fragment.delete(ownerId, id);
     } catch (e) {
       // ignore if does not exist
+      void e;
     }
   });
 
