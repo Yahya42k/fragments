@@ -45,8 +45,10 @@ module.exports = async (req, res) => {
     await fragment.setData(req.body);
 
     // Build Location header
-    const baseUrl = process.env.API_URL || `http://${req.headers.host}`;
-    const location = new URL(`/v1/fragments/${fragment.id}`, baseUrl).toString();
+    const protocol = req.protocol || 'http';
+    const host = req.get('host');
+    const baseUrl = process.env.API_URL || `${protocol}://${host}`;
+    const location = `${baseUrl}/v1/fragments/${fragment.id}`;
 
     logger.info('Fragment created', { ownerId: fragment.ownerId, id: fragment.id });
 
