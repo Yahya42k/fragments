@@ -17,13 +17,27 @@ module.exports = async (req, res) => {
 
     // If path includes an ID (i.e. route is GET /v1/fragments/:id)
     if (req.params && req.params.id) {
-      const fragId = req.params.id;
-      logger.debug({ ownerId, fragId }, 'GET fragment by id');
+      // Support optional extension (e.g., /fragments/:id.html)
+      const [fragId, ext] = req.params.id.split('.');
+      logger.debug({ ownerId, fragId, ext }, 'GET fragment by id (with optional extension)');
 
       const frag = await Fragment.byId(ownerId, fragId);
       if (!frag) {
         logger.warn({ ownerId, fragId }, 'Fragment not found');
         return res.status(404).json(createErrorResponse(404, 'Not Found'));
+      }
+
+      // If extension is given, convert
+      if (ext) {
+        try {
+          const { type, data } = await frag.convert('.' + ext);
+          res.set('Content-Type', type);
+          res.status(200).send(data);
+          return;
+        } catch (e) {
+          logger.warn({ e }, 'Unsupported conversion');
+          return res.status(415).json(createErrorResponse(415, 'Unsupported conversion'));
+        }
       }
 
       // Get the raw data buffer

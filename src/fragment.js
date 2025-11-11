@@ -4,6 +4,9 @@ const { randomUUID } = require('crypto');
 // Use https://www.npmjs.com/package/content-type to create/parse Content-Type headers
 const contentType = require('content-type');
 
+const MarkdownIt = require('markdown-it');
+const md = new MarkdownIt();
+
 // Functions for working with fragment metadata/data using our DB
 const {
   readFragment,
@@ -159,8 +162,73 @@ class Fragment {
    * @returns {Array<string>} list of supported mime types
    */
   get formats() {
-    // For now, minimal: allow the same type only
-    return [this.mimeType];
+    switch (this.mimeType) {
+      case 'text/markdown':
+        return ['text/markdown', 'text/html', 'text/plain'];
+      case 'text/plain':
+        return ['text/plain'];
+      case 'text/html':
+        return ['text/html', 'text/plain'];
+      case 'application/json':
+        return ['application/json', 'text/plain'];
+      default:
+        return [this.mimeType];
+    }
+  }
+
+  /**
+   * Convert fragment data to a requested format if supported
+   * @param {string} ext file extension like ".html" or ".txt"
+   * @returns {Promise<{type: string, data: Buffer}>}
+   */
+  async convert(ext) {
+    const data = await this.getData();
+    const originalType = this.mimeType;
+    let convertedData = data;
+    let outType = originalType;
+
+    switch (originalType) {
+      case 'text/markdown':
+        if (ext === '.html') {
+          convertedData = Buffer.from(md.render(data.toString()), 'utf-8');
+          outType = 'text/html';
+        } else if (ext === '.md' || ext === '.txt') {
+          convertedData = Buffer.from(data.toString(), 'utf-8');
+          outType = 'text/plain';
+        } else {
+          //  Unsupported markdown conversion target
+          throw new Error(`Unsupported conversion from ${originalType} to ${ext}`);
+        }
+        break;
+
+      case 'text/plain':
+        if (ext !== '.txt') {
+          throw new Error(`Unsupported conversion from ${originalType} to ${ext}`);
+        }
+        break;
+
+      case 'text/html':
+        if (ext !== '.html' && ext !== '.txt') {
+          throw new Error(`Unsupported conversion from ${originalType} to ${ext}`);
+        }
+        break;
+
+      case 'application/json':
+        if (ext === '.txt') {
+          convertedData = Buffer.from(data.toString(), 'utf-8');
+          outType = 'text/plain';
+        } else if (ext !== undefined) {
+          // Unsupported JSON conversion target
+          throw new Error(`Unsupported conversion from ${originalType} to ${ext}`);
+        }
+        break;
+
+      default:
+        // Unknown type
+        throw new Error(`Unsupported fragment type: ${originalType}`);
+    }
+
+    return { type: outType, data: convertedData };
   }
 
   /**
