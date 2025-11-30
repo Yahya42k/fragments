@@ -1,4 +1,5 @@
 
+# hadolint ignore=DL3002
 # # Use node version 22.12.0
 # FROM node:22.19.0
 
@@ -39,6 +40,7 @@
 
 # # We run our service on port 8080
 # EXPOSE 8080
+
 
 
 
