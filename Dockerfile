@@ -80,7 +80,7 @@ LABEL maintainer="Yahya <yahya@myseneca.ca>"
 LABEL description="Fragments Node.js microservice - Runtime stage"
 
 ENV NODE_ENV=production
-ENV PORT=8080
+ENV PORT=80
 ENV NPM_CONFIG_LOGLEVEL=warn
 ENV NPM_CONFIG_COLOR=false
 
@@ -101,7 +101,7 @@ COPY package*.json ./
 USER root
 
 # Expose the app port
-EXPOSE 8080
+EXPOSE 80
 
 # Start the Node.js application
 CMD ["npm", "start"]
