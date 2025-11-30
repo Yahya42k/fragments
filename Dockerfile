@@ -96,7 +96,7 @@ COPY package*.json ./
 
 
 # Use non-root user for better security
-USER node
+USER root
 
 # Expose the app port
 EXPOSE 8080
