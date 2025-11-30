@@ -2,10 +2,6 @@
   "cpu": 256,
   "environment": [
     {
-      "name": "AWS_COGNITO_POOL_ID",
-      "value": "add via github secrets"
-    },
-    {
       "name": "PORT",
       "value": "80"
     },
@@ -14,7 +10,7 @@
       "value": "add via github secrets"
     },
     {
-      "name": "LOG_LEVE",
+      "name": "LOG_LEVEL",
       "value": "debug"
     }
   ],
