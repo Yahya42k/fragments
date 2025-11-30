@@ -1,0 +1,49 @@
+{
+  "cpu": 256,
+  "environment": [
+    {
+      "name": "AWS_COGNITO_POOL_ID",
+      "value": "add via github secrets"
+    },
+    {
+      "name": "PORT",
+      "value": "80"
+    },
+    {
+      "name": "AWS_COGNITO_CLIENT_ID",
+      "value": "add via github secrets"
+    },
+    {
+      "name": "LOG_LEVE",
+      "value": "debug"
+    }
+  ],
+  "environmentFiles": [],
+  "essential": true,
+  "image": "yahya1277/fragments:latest",
+  "logConfiguration": {
+    "logDriver": "awslogs",
+    "options": {
+      "awslogs-group": "/ecs/fragments-task",
+      "awslogs-create-group": "true",
+      "awslogs-region": "us-east-1",
+      "awslogs-stream-prefix": "ecs"
+    },
+    "secretOptions": []
+  },
+  "memoryReservation": 512,
+  "mountPoints": [],
+  "name": "fragments-container",
+  "portMappings": [
+    {
+      "appProtocol": "http",
+      "containerPort": 80,
+      "hostPort": 80,
+      "name": "fragments-container-80-tcp",
+      "protocol": "tcp"
+    }
+  ],
+  "systemControls": [],
+  "ulimits": [],
+  "volumesFrom": []
+}
