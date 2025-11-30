@@ -1,5 +1,5 @@
 {
-  "compatibilities": ["EC2", "FARGATE", "MANAGED_INSTANCES"],
+  "family": "fragments-task",
   "containerDefinitions": [
     {
       "cpu": 256,
@@ -40,50 +40,17 @@
       "volumesFrom": []
     }
   ],
-  "cpu": "256",
-  "enableFaultInjection": false,
+  "taskRoleArn": "arn:aws:iam::730335579962:role/LabRole",
   "executionRoleArn": "arn:aws:iam::730335579962:role/LabRole",
-  "family": "fragments-task",
-  "memory": "512",
   "networkMode": "awsvpc",
+  "volumes": [],
   "placementConstraints": [],
-  "registeredAt": "2025-11-30T06:51:07.093Z",
-  "registeredBy": "arn:aws:sts::730335579962:assumed-role/voclabs/user4375834=yahya@myseneca.ca",
-  "requiresAttributes": [
-    {
-      "name": "com.amazonaws.ecs.capability.logging-driver.awslogs"
-    },
-    {
-      "name": "ecs.capability.execution-role-awslogs"
-    },
-    {
-      "name": "com.amazonaws.ecs.capability.docker-remote-api.1.19"
-    },
-    {
-      "name": "com.amazonaws.ecs.capability.docker-remote-api.1.21"
-    },
-    {
-      "name": "com.amazonaws.ecs.capability.task-iam-role"
-    },
-    {
-      "name": "com.amazonaws.ecs.capability.docker-remote-api.1.18"
-    },
-    {
-      "name": "ecs.capability.task-eni"
-    },
-    {
-      "name": "com.amazonaws.ecs.capability.docker-remote-api.1.29"
-    }
-  ],
   "requiresCompatibilities": ["FARGATE"],
-  "revision": 4,
+  "cpu": "256",
+  "memory": "512",
   "runtimePlatform": {
     "cpuArchitecture": "X86_64",
     "operatingSystemFamily": "LINUX"
   },
-  "status": "ACTIVE",
-  "taskDefinitionArn": "arn:aws:ecs:us-east-1:730335579962:task-definition/fragments-task:4",
-  "taskRoleArn": "arn:aws:iam::730335579962:role/LabRole",
-  "volumes": [],
-  "tags": []
+  "enableFaultInjection": false
 }
