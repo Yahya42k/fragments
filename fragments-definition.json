@@ -5,6 +5,10 @@
       "cpu": 256,
       "environment": [
         {
+          "name": "AWS_S3_BUCKET_NAME",
+          "value": "yahya-fragments"
+        },
+        {
           "name": "PORT",
           "value": "80"
         },
