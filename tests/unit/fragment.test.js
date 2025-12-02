@@ -66,9 +66,11 @@ describe('Fragment class using memory backend', () => {
     await frag.save();
 
     const list = await Fragment.byUser(ownerId, false);
+
     expect(Array.isArray(list)).toBe(true);
-    const found = list.find((f) => f.id === frag.id);
-    expect(found).toBeDefined();
+
+    // Now list contains IDs, not Fragment objects
+    expect(list.includes(frag.id)).toBe(true);
   });
 
   test('byUser(true) returns full metadata fragment objects', async () => {
