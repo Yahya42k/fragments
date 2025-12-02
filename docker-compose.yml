@@ -37,7 +37,7 @@ services:
 
   # DynamoDB Local, see: https://hub.docker.com/r/amazon/dynamodb-local
   dynamodb-local:
-    image: amazon/dynamodb-local
+    image: public.ecr.aws/aws-dynamodb-local/aws-dynamodb-local
     ports:
       # Default port is 8000
       - "8000:8000"
