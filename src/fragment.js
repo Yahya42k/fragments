@@ -40,21 +40,20 @@ class Fragment {
    * @returns Promise<Array<Fragment>>
    */
   static async byUser(ownerId, expand = false) {
-    // listFragments returns either array of serialized JSON (when expand = true)
-    // or array of IDs when expand = false
     const items = await listFragments(ownerId, expand);
     if (!items) return [];
 
     if (expand) {
-      // items are serialized JSON strings; parse into objects & wrap in Fragment
-      return items.map((serialized) => {
-        const obj = JSON.parse(serialized);
+      // For MemoryDB: items are JSON strings
+      // For DynamoDB: items are plain JS objects
+      return items.map((item) => {
+        const obj = typeof item === 'string' ? JSON.parse(item) : item;
         return new Fragment(obj);
       });
-    } else {
-      // items are IDs; wrap into minimal Fragments with only id & ownerId
-      return items.map((id) => new Fragment({ id, ownerId, type: 'unknown', size: 0 }));
     }
+
+    // Not expanded: both MemoryDB and DynamoDB return an array of IDs (strings)
+    return items;
   }
 
   /**
