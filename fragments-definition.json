@@ -9,6 +9,10 @@
           "value": "yahya-fragments"
         },
         {
+          "name": "AWS_DYNAMODB_TABLE_NAME",
+          "value": "fragments"
+        },
+        {
           "name": "PORT",
           "value": "80"
         },
