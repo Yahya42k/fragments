@@ -26,12 +26,21 @@ const rawBody = () =>
       // a Buffer (e.g., `Buffer.isBuffer(req.body) === true`). If not, `req.body`
       // will be equal to an empty Object `{}` and `Buffer.isBuffer(req.body) === false`
       const { type } = contentType.parse(req);
+      console.log('Content-Type:', type, 'supported?', Fragment.isSupportedType(type));
       return Fragment.isSupportedType(type);
     },
+  });
+
+const rawBodyForPut = () =>
+  express.raw({
+    inflate: true,
+    limit: '5mb',
+    type: () => true, // parse any content-type for PUT
   });
 
 // Use a raw body parser for POST, which will give a `Buffer` Object or `{}` at `req.body`
 // You can use Buffer.isBuffer(req.body) to test if it was parsed by the raw body parser.
 router.post('/fragments', rawBody(), require('./post'));
+router.put('/fragments/:id', rawBodyForPut(), require('./put'));
 
 module.exports = router;

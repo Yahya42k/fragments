@@ -6,6 +6,8 @@ const contentType = require('content-type');
 
 const MarkdownIt = require('markdown-it');
 const md = new MarkdownIt();
+const sharp = require('sharp');
+const yaml = require('js-yaml');
 
 // Functions for working with fragment metadata/data using our DB
 const {
@@ -151,9 +153,8 @@ class Fragment {
    * @returns {boolean} true if fragment's type is text/*
    */
   get isText() {
-    // e.g. for text/*, or application/json maybe treat as text
     const mt = this.mimeType;
-    return mt.startsWith('text/') || mt === 'application/json';
+    return mt.startsWith('text/') || mt === 'application/json' || mt === 'application/yaml';
   }
 
   /**
@@ -162,17 +163,46 @@ class Fragment {
    */
   get formats() {
     switch (this.mimeType) {
-      case 'text/markdown':
-        return ['text/markdown', 'text/html', 'text/plain'];
       case 'text/plain':
         return ['text/plain'];
+      case 'text/markdown':
+        return ['text/markdown', 'text/html', 'text/plain'];
       case 'text/html':
         return ['text/html', 'text/plain'];
+      case 'text/csv':
+        return ['text/csv', 'text/plain', 'application/json'];
       case 'application/json':
-        return ['application/json', 'text/plain'];
+        return ['application/json', 'application/yaml', 'text/plain'];
+      case 'application/yaml':
+        return ['application/yaml', 'text/plain'];
+
+      // Images
+      case 'image/png':
+      case 'image/jpeg':
+      case 'image/webp':
+      case 'image/avif':
+      case 'image/gif':
+        return ['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/gif'];
+
       default:
         return [this.mimeType];
     }
+  }
+
+  /**
+   * Control how this Fragment is serialized in API responses.
+   * This helps keep output consistent for tests.
+   */
+  toJSON() {
+    return {
+      id: this.id,
+      ownerId: this.ownerId,
+      created: this.created,
+      updated: this.updated,
+      type: this.type,
+      size: this.size,
+      formats: this.formats,
+    };
   }
 
   /**
@@ -183,51 +213,244 @@ class Fragment {
   async convert(ext) {
     const data = await this.getData();
     const originalType = this.mimeType;
-    let convertedData = data;
-    let outType = originalType;
 
-    switch (originalType) {
-      case 'text/markdown':
-        if (ext === '.html') {
-          convertedData = Buffer.from(md.render(data.toString()), 'utf-8');
-          outType = 'text/html';
-        } else if (ext === '.md' || ext === '.txt') {
-          convertedData = Buffer.from(data.toString(), 'utf-8');
-          outType = 'text/plain';
-        } else {
-          //  Unsupported markdown conversion target
-          throw new Error(`Unsupported conversion from ${originalType} to ${ext}`);
-        }
-        break;
-
-      case 'text/plain':
-        if (ext !== '.txt') {
-          throw new Error(`Unsupported conversion from ${originalType} to ${ext}`);
-        }
-        break;
-
-      case 'text/html':
-        if (ext !== '.html' && ext !== '.txt') {
-          throw new Error(`Unsupported conversion from ${originalType} to ${ext}`);
-        }
-        break;
-
-      case 'application/json':
-        if (ext === '.txt') {
-          convertedData = Buffer.from(data.toString(), 'utf-8');
-          outType = 'text/plain';
-        } else if (ext !== undefined) {
-          // Unsupported JSON conversion target
-          throw new Error(`Unsupported conversion from ${originalType} to ${ext}`);
-        }
-        break;
-
-      default:
-        // Unknown type
-        throw new Error(`Unsupported fragment type: ${originalType}`);
+    // If no extension provided, just return original
+    if (!ext) {
+      return { type: originalType, data };
     }
 
-    return { type: outType, data: convertedData };
+    // Normalize extension
+    const normalizedExt = ext.startsWith('.') ? ext.toLowerCase() : `.${ext.toLowerCase()}`;
+
+    // Helper: extension -> mime type
+    const extToMime = (e) => {
+      switch (e) {
+        case '.txt':
+          return 'text/plain';
+        case '.md':
+          return 'text/markdown';
+        case '.html':
+          return 'text/html';
+        case '.csv':
+          return 'text/csv';
+        case '.json':
+          return 'application/json';
+        case '.yaml':
+        case '.yml':
+          return 'application/yaml';
+        case '.png':
+          return 'image/png';
+        case '.jpg':
+        case '.jpeg':
+          return 'image/jpeg';
+        case '.webp':
+          return 'image/webp';
+        case '.gif':
+          return 'image/gif';
+        case '.avif':
+          return 'image/avif';
+        default:
+          return null;
+      }
+    };
+
+    const targetMime = extToMime(normalizedExt);
+    if (!targetMime) {
+      throw new Error(`Unsupported extension: ${normalizedExt}`);
+    }
+
+    // ---------- TEXT + STRUCTURED CONVERSIONS ----------
+
+    // text/plain
+    if (originalType === 'text/plain') {
+      if (normalizedExt !== '.txt') {
+        throw new Error(`Unsupported conversion from ${originalType} to ${normalizedExt}`);
+      }
+      return { type: 'text/plain', data };
+    }
+
+    // text/markdown
+    if (originalType === 'text/markdown') {
+      const text = data.toString();
+
+      if (normalizedExt === '.md') {
+        return { type: 'text/markdown', data };
+      }
+
+      if (normalizedExt === '.html') {
+        const html = md.render(text);
+        return { type: 'text/html', data: Buffer.from(html, 'utf-8') };
+      }
+
+      if (normalizedExt === '.txt') {
+        return { type: 'text/plain', data: Buffer.from(text, 'utf-8') };
+      }
+
+      throw new Error(`Unsupported conversion from ${originalType} to ${normalizedExt}`);
+    }
+
+    // text/html
+    if (originalType === 'text/html') {
+      const text = data.toString();
+
+      if (normalizedExt === '.html') {
+        return { type: 'text/html', data };
+      }
+
+      if (normalizedExt === '.txt') {
+        // Minimal HTML -> text (simple strip tags)
+        const stripped = text.replace(/<[^>]*>/g, '');
+        return { type: 'text/plain', data: Buffer.from(stripped, 'utf-8') };
+      }
+
+      throw new Error(`Unsupported conversion from ${originalType} to ${normalizedExt}`);
+    }
+
+    // text/csv
+    if (originalType === 'text/csv') {
+      const text = data.toString();
+
+      if (normalizedExt === '.csv') {
+        return { type: 'text/csv', data };
+      }
+
+      if (normalizedExt === '.txt') {
+        return { type: 'text/plain', data: Buffer.from(text, 'utf-8') };
+      }
+
+      if (normalizedExt === '.json') {
+        // Minimal CSV -> JSON conversion (header-based, simple comma split)
+        const lines = text.trim().split(/\r?\n/);
+        if (lines.length === 0) {
+          return { type: 'application/json', data: Buffer.from('[]', 'utf-8') };
+        }
+
+        const headers = lines[0].split(',').map((h) => h.trim());
+        const rows = lines.slice(1);
+
+        const objects = rows
+          .filter((l) => l.trim().length > 0)
+          .map((row) => {
+            const values = row.split(',').map((v) => v.trim());
+            const obj = {};
+            headers.forEach((h, i) => {
+              obj[h] = values[i] ?? '';
+            });
+            return obj;
+          });
+
+        return {
+          type: 'application/json',
+          data: Buffer.from(JSON.stringify(objects), 'utf-8'),
+        };
+      }
+
+      throw new Error(`Unsupported conversion from ${originalType} to ${normalizedExt}`);
+    }
+
+    // application/json
+    if (originalType === 'application/json') {
+      const text = data.toString();
+      let obj;
+
+      try {
+        obj = JSON.parse(text);
+      } catch {
+        throw new Error('Invalid JSON data');
+      }
+
+      if (normalizedExt === '.json') {
+        return { type: 'application/json', data };
+      }
+
+      if (normalizedExt === '.txt') {
+        return { type: 'text/plain', data: Buffer.from(text, 'utf-8') };
+      }
+
+      if (normalizedExt === '.yaml' || normalizedExt === '.yml') {
+        const y = yaml.dump(obj);
+        return { type: 'application/yaml', data: Buffer.from(y, 'utf-8') };
+      }
+
+      throw new Error(`Unsupported conversion from ${originalType} to ${normalizedExt}`);
+    }
+
+    // application/yaml
+    if (originalType === 'application/yaml') {
+      const text = data.toString();
+      let obj;
+
+      try {
+        obj = yaml.load(text);
+      } catch {
+        throw new Error('Invalid YAML data');
+      }
+
+      if (normalizedExt === '.yaml' || normalizedExt === '.yml') {
+        return { type: 'application/yaml', data };
+      }
+
+      if (normalizedExt === '.txt') {
+        return { type: 'text/plain', data: Buffer.from(text, 'utf-8') };
+      }
+
+      if (normalizedExt === '.json') {
+        // NOTE: Spec doesn't list YAML -> JSON explicitly,
+        // but your GET table doesn't include it.
+        // To stay strict, we won't allow it.
+        throw new Error(`Unsupported conversion from ${originalType} to ${normalizedExt}`);
+      }
+
+      throw new Error(`Unsupported conversion from ${originalType} to ${normalizedExt}`);
+    }
+
+    // ---------- IMAGE CONVERSIONS (sharp) ----------
+
+    const isImage = originalType.startsWith('image/');
+    if (isImage) {
+      const allowedImageExts = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif']);
+
+      if (!allowedImageExts.has(normalizedExt)) {
+        throw new Error(`Unsupported conversion from ${originalType} to ${normalizedExt}`);
+      }
+
+      // If someone asks for original format via extension, just return original
+      if (targetMime === originalType) {
+        return { type: originalType, data };
+      }
+
+      // Convert using sharp
+      let pipeline = sharp(data);
+
+      switch (normalizedExt) {
+        case '.png':
+          pipeline = pipeline.png();
+          break;
+        case '.jpg':
+        case '.jpeg':
+          pipeline = pipeline.jpeg();
+          break;
+        case '.webp':
+          pipeline = pipeline.webp();
+          break;
+        case '.gif':
+          // sharp has limited GIF output support in some environments.
+          // We'll attempt it; if unsupported in your runtime, it will throw.
+          pipeline = pipeline.gif();
+          break;
+        case '.avif':
+          pipeline = pipeline.avif();
+          break;
+        default:
+          throw new Error(`Unsupported conversion from ${originalType} to ${normalizedExt}`);
+      }
+
+      const out = await pipeline.toBuffer();
+      return { type: targetMime, data: out };
+    }
+
+    // If we get here, type is unknown or unsupported
+    throw new Error(`Unsupported fragment type: ${originalType}`);
   }
 
   /**
@@ -245,7 +468,13 @@ class Fragment {
         'text/html',
         'text/csv',
         'application/json',
-        // you can add more later
+        'application/yaml',
+        // Supported images
+        'image/png',
+        'image/jpeg',
+        'image/webp',
+        'image/avif',
+        'image/gif',
       ]);
       return supported.has(type);
     } catch {

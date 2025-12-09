@@ -68,10 +68,9 @@ module.exports = async (req, res) => {
     // Return response JSON
     return res.status(200).json(
       createSuccessResponse({
-        fragments: frags.map((frag) =>
-          // If frag is instance of Fragment, convert to plain object
-          typeof frag.toJSON === 'function' ? frag.toJSON() : frag
-        ),
+        fragments: expand
+          ? frags.map((frag) => (typeof frag.toJSON === 'function' ? frag.toJSON() : frag))
+          : frags,
       })
     );
   } catch (err) {
