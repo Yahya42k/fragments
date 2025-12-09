@@ -378,10 +378,9 @@ class Fragment {
     // application/yaml
     if (originalType === 'application/yaml') {
       const text = data.toString();
-      let obj;
 
       try {
-        obj = yaml.load(text);
+        yaml.load(text);
       } catch {
         throw new Error('Invalid YAML data');
       }
